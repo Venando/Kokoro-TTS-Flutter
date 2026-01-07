@@ -1,4 +1,6 @@
 
+import 'dart:typed_data';
+
 /// Maximum phoneme length allowed
 const int maxPhonemeLength = 510;
 
@@ -10,7 +12,20 @@ class TokenizerConfig {
   /// Path to lexicon files (optional)
   final String? lexiconPath;
 
-  const TokenizerConfig({this.lexiconPath});
+  final String? preloadedSilver;
+
+  final String? preloadedGold;
+
+  final String? preloadedVocab;
+
+  final String? preloadedLexicon;
+
+  const TokenizerConfig(
+      {this.lexiconPath,
+      this.preloadedSilver,
+      this.preloadedGold,
+      this.preloadedVocab,
+      this.preloadedLexicon});
 }
 
 /// Core Kokoro configuration
@@ -23,6 +38,11 @@ class KokoroConfig {
 
   /// Whether the model is an int8 quantized model
   final bool isInt8;
+  
+
+  final Uint8List? preloadedModel;
+
+  final String? preloadedVoices;
 
   /// Tokenizer configuration
   final TokenizerConfig? tokenizerConfig;
@@ -32,6 +52,8 @@ class KokoroConfig {
     required this.voicesPath,
     this.isInt8 = false,
     this.tokenizerConfig,
+    this.preloadedModel,
+    this.preloadedVoices
   });
 
   /// Validates the configuration
@@ -41,11 +63,12 @@ class KokoroConfig {
   /// The actual existence will be verified when the assets are loaded.
   void validate() {
     // Just check that the paths are non-empty
-    if (voicesPath.isEmpty) {
+    if (voicesPath.isEmpty ||
+        preloadedVoices != null && preloadedVoices!.isEmpty) {
       throw ArgumentError('Voices path cannot be empty');
     }
 
-    if (modelPath.isEmpty) {
+    if (modelPath.isEmpty || preloadedModel != null && preloadedModel!.isEmpty) {
       throw ArgumentError('Model path cannot be empty');
     }
   }
@@ -55,6 +78,8 @@ class KokoroConfig {
     String? modelPath,
     String? voicesPath,
     bool? isInt8,
+    Uint8List? preloadedModel,
+    String? preloadedVoices,
     TokenizerConfig? tokenizerConfig,
   }) {
     return KokoroConfig(
@@ -62,6 +87,8 @@ class KokoroConfig {
       voicesPath: voicesPath ?? this.voicesPath,
       isInt8: isInt8 ?? this.isInt8,
       tokenizerConfig: tokenizerConfig ?? this.tokenizerConfig,
+      preloadedModel: preloadedModel ?? this.preloadedModel,
+      preloadedVoices: preloadedVoices ?? this.preloadedVoices,
     );
   }
 }

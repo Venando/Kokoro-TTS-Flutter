@@ -17,7 +17,8 @@ class _TextPart {
 List<_TextPart> _advancedSplit(String text) {
   final List<_TextPart> parts = [];
   // Regex to capture words, punctuation, or whitespace sequences.
-  final RegExp r = RegExp(r"(\w+)|([^\w\s]+)|(\s+)");
+  //final RegExp r = RegExp(r"(\w+)|([^\w\s]+)|(\s+)");
+  final RegExp r = RegExp(r"(\w*'\w*|\w+)|([^\w\s]+)|(\s+)");
 
   for (final Match match in r.allMatches(text)) {
     if (match.group(1) != null) {
@@ -61,13 +62,10 @@ class Tokenizer {
     final lexicon = Lexicon(false); // false for American English
 
     // Manually load and populate the dictionaries
-    final String goldJson = await rootBundle.loadString('packages/malsami/assets/us_gold.json');
-    lexicon.golds = lexicon.growDictionary(json.decode(goldJson) as Map<String, dynamic>);
+    final String goldJson = config?.preloadedGold ?? await rootBundle.loadString('packages/malsami/assets/us_gold.json');
+    final String silverJson = config?.preloadedSilver ?? await rootBundle.loadString('packages/malsami/assets/us_silver.json');
 
-    final String silverJson = await rootBundle.loadString('packages/malsami/assets/us_silver.json');
-    lexicon.silvers = lexicon.growDictionary(json.decode(silverJson) as Map<String, dynamic>);
-
-    _g2p.lexicon = lexicon;
+    _g2p.lexicon.initializeWithData(goldJson, silverJson);
 
     await _loadVocabulary();
     await _loadLexicon();
@@ -84,7 +82,7 @@ class Tokenizer {
   /// Loads the vocabulary mapping from phonemes to token IDs from assets/tokenizer_vocab.json
   Future<void> _loadVocabulary() async {
     try {
-      final jsonString =
+      final jsonString = config?.preloadedVocab ??
           await rootBundle.loadString('assets/tokenizer_vocab.json');
       final Map<String, dynamic> vocabMap =
           Map<String, dynamic>.from(jsonDecode(jsonString));
@@ -102,7 +100,7 @@ class Tokenizer {
     try {
       // Default to assets/lexicon.json if not specified in config
       final lexiconPath = config?.lexiconPath ?? 'assets/lexicon.json';
-      final jsonString = await rootBundle.loadString(lexiconPath);
+      final jsonString = config?.preloadedLexicon ?? await rootBundle.loadString(lexiconPath);
       final Map<String, dynamic> lexiconMap =
           Map<String, dynamic>.from(jsonDecode(jsonString));
       // Ensure lexicon keys are lowercase for consistent lookup

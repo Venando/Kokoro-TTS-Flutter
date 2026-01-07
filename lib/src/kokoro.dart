@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 
 import 'config.dart';
 import 'audio_utils.dart';
@@ -31,11 +32,11 @@ class Kokoro {
   ///
   /// The [config] specifies the paths to the model and voice files
   Kokoro(this.config) {
-    _tokenizer = Tokenizer();
+    _tokenizer = Tokenizer(config: config.tokenizerConfig);
   }
 
   /// Initialize the Kokoro TTS engine
-  Future<void> initialize() async {
+  Future<void> initialize({OrtSessionOptions? sessionOptions}) async {
     if (_isInitialized) return;
 
     // Validate configuration
@@ -52,7 +53,8 @@ class Kokoro {
     _modelRunner = OnnxModelRunner(
       modelPath: config.modelPath,
     );
-    await _modelRunner.initialize();
+
+    await _modelRunner.initialize(sessionOptions: sessionOptions);
 
     _isInitialized = true;
   }
@@ -76,7 +78,7 @@ class Kokoro {
   Future<void> _loadVoices() async {
     try {
       // Load voices from the JSON asset (converted from voices-v1.0.bin)
-      final String jsonString = await rootBundle.loadString(config.voicesPath);
+      final String jsonString = config.preloadedVoices ?? await rootBundle.loadString(config.voicesPath);
       final Map<String, dynamic> voicesData = jsonDecode(jsonString);
 
       // Create a map of voice objects

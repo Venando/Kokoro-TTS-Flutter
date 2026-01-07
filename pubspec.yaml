@@ -14,8 +14,14 @@ dependencies:
   ffi: ^2.1.0
   path: ^1.8.3
   path_provider: ^2.1.1
-  malsami: ^0.0.3
-  flutter_onnxruntime: ^1.4.3  # For ONNX model inference
+  malsami: 
+    git:
+      url: https://github.com/Venando/malsami.git
+      ref: main
+  flutter_onnxruntime: #^1.4.3  # For ONNX model inference
+    git:
+      url: https://github.com/Venando/flutter_onnxruntime_ven.git
+      ref: main
   just_audio: ^0.10.3     # For audio playback
   http: ^1.1.0            # For downloading model files
   collection: ^1.18.0

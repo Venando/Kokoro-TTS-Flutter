@@ -26,34 +26,43 @@ class OnnxModelRunner {
   OnnxModelRunner({required this.modelPath}) {
     _ort = OnnxRuntime();
   }
-
+  
   /// Initializes the ONNX model
-  Future<void> initialize() async {
+  Future<void> initialize({OrtSessionOptions? sessionOptions}) async {
+
     if (_isInitialized) return;
 
-    try {
-      // Get preferred providers - follow similar logic to kokoro-onnx
-      final providers = _getPreferredProviders();
-      debugPrint('Using ONNX providers: $providers');
+    final providers = _getPreferredProviders();
+    debugPrint('Using ONNX providers: $providers');
 
-      // Load the model based on path
+    try {
       if (modelPath.startsWith('assets/')) {
         // WORKAROUND: Load asset to a temporary file and then create session from path.
         // This is necessary because createSessionFromAsset has issues in package integration tests.
-        final byteData = await rootBundle.load(modelPath);
-        final tempDir = await getTemporaryDirectory();
-        final tempPath = '${tempDir.path}/temp_model.onnx';
-        await File(tempPath).writeAsBytes(byteData.buffer.asUint8List());
-        _session = await _ort.createSession(tempPath);
-      } else {
-        // Load from file path
-        _session = await _ort.createSession(modelPath);
+        await _tryToInitializeWithTempDirectory(sessionOptions);
+        _isInitialized = true;
       }
+    } catch (e) {}
 
+    if (_isInitialized) {
+      return;
+    }
+
+    // Fallback: Try initializing without the temp directory workaround.
+    try {
+      _session = await _ort.createSession(modelPath, options: sessionOptions);
       _isInitialized = true;
     } catch (e) {
       throw Exception('Failed to initialize ONNX model: $e');
     }
+  }
+
+  Future<void> _tryToInitializeWithTempDirectory([OrtSessionOptions? options]) async {
+    final byteData = await rootBundle.load(modelPath);
+    final tempDir = await getTemporaryDirectory();
+    final tempPath = '${tempDir.path}/temp_model.onnx';
+    await File(tempPath).writeAsBytes(byteData.buffer.asUint8List());
+    _session = await _ort.createSession(tempPath, options: options);
   }
 
   /// Get preferred ONNX Runtime providers based on platform
