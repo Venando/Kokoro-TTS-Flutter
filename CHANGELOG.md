@@ -29,6 +29,7 @@
   formulas (`Fe`, `HCl`, `NaCl`) or short abbreviations without a vowel (`ftp`, `Ch`); the
   letter rules are used for the rest.
 - `normalizeNumbers` leaves digit strings that are too long for a number alone.
+- `cardinal`, `ordinal`, `yearWords` and `normalizeNumbers` are exported, so an app can accept the same spoken forms it speaks.
 - Removed the unused `KokoroConfig.preloadedModel` and the error-swallowing
   session fallback.
 
