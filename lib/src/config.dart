@@ -1,6 +1,4 @@
 
-import 'dart:typed_data';
-
 /// Maximum phoneme length allowed
 const int maxPhonemeLength = 510;
 
@@ -20,12 +18,17 @@ class TokenizerConfig {
 
   final String? preloadedLexicon;
 
+  /// Pronounce with British English (the dictionaries gb_gold / gb_silver of
+  /// malsami, or the preloaded ones) instead of American English.
+  final bool british;
+
   const TokenizerConfig(
       {this.lexiconPath,
       this.preloadedSilver,
       this.preloadedGold,
       this.preloadedVocab,
-      this.preloadedLexicon});
+      this.preloadedLexicon,
+      this.british = false});
 }
 
 /// Core Kokoro configuration
@@ -38,10 +41,9 @@ class KokoroConfig {
 
   /// Whether the model is an int8 quantized model
   final bool isInt8;
-  
 
-  final Uint8List? preloadedModel;
-
+  /// The voices JSON, when it is already loaded (for example to be passed to
+  /// a background isolate); [voicesPath] is not read then.
   final String? preloadedVoices;
 
   /// Tokenizer configuration
@@ -52,8 +54,7 @@ class KokoroConfig {
     required this.voicesPath,
     this.isInt8 = false,
     this.tokenizerConfig,
-    this.preloadedModel,
-    this.preloadedVoices
+    this.preloadedVoices,
   });
 
   /// Validates the configuration
@@ -68,7 +69,7 @@ class KokoroConfig {
       throw ArgumentError('Voices path cannot be empty');
     }
 
-    if (modelPath.isEmpty || preloadedModel != null && preloadedModel!.isEmpty) {
+    if (modelPath.isEmpty) {
       throw ArgumentError('Model path cannot be empty');
     }
   }
@@ -78,7 +79,6 @@ class KokoroConfig {
     String? modelPath,
     String? voicesPath,
     bool? isInt8,
-    Uint8List? preloadedModel,
     String? preloadedVoices,
     TokenizerConfig? tokenizerConfig,
   }) {
@@ -87,7 +87,6 @@ class KokoroConfig {
       voicesPath: voicesPath ?? this.voicesPath,
       isInt8: isInt8 ?? this.isInt8,
       tokenizerConfig: tokenizerConfig ?? this.tokenizerConfig,
-      preloadedModel: preloadedModel ?? this.preloadedModel,
       preloadedVoices: preloadedVoices ?? this.preloadedVoices,
     );
   }
