@@ -10,3 +10,5 @@ export 'src/tokenizer.dart';
 export 'src/audio_utils.dart';
 export 'src/models/voice.dart';
 export 'src/models/tts_result.dart';
+export 'src/number_text.dart'
+    show cardinal, ordinal, yearWords, normalizeNumbers;
