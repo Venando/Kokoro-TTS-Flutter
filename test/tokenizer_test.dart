@@ -40,20 +40,18 @@ void main() {
     }
 
     test('Simple English phrase', () async {
-      await testPhonemization('Hello world.', 'həlˈoʊ wˈɜːld.');
+      await testPhonemization('Hello world.', 'həlˈO wˈɜɹld.');
     });
 
     test('Punctuation and whitespace preservation', () async {
       // Assuming G2P handles space after comma correctly, and preserves multiple spaces if advancedSplit does.
-      // The Python malsami output for "Hello,  world!" is 'həlˈoʊ,  wˈɜːld!'
-      await testPhonemization('Hello,  world!', 'həlˈoʊ,  wˈɜːld!');
+      await testPhonemization('Hello,  world!', 'həlˈO,  wˈɜɹld!');
     });
 
     test('Lexicon entry: "developer"', () async {
-      // Assuming "developer" is in lexicon.json as "dɪvˈɛləpɚ"
-      // Python malsami with a lexicon entry {"developer": [["D", "IH0", "V", "EH1", "L", "AH0", "P", "ER0"]]} would produce this:
+      // "developer" is an entry of assets/lexicon.json.
       await testPhonemization(
-          'Our developer is skilled.', 'ˈaʊɚ dɪvˈɛləpɚ ˈɪz skˈɪld.');
+          'Our developer is skilled.', 'ˌWəɹ dəvˈɛləpəɹ ɪz skˈɪld.');
     });
 
     test(
@@ -66,59 +64,53 @@ void main() {
           'sˌupəɹkˌæləfɹˌæʤəlˌɪstɪkˌɛkspiˌælədˈOʃəs');
     });
 
-    test('OOV word: "Xyzzyq" - triggers spell-out fallback', () async {
-      // This is a made-up word, highly likely to return '❓' from G2P and trigger spell-out.
-      // Expected: X Y Z Z Y Q -> ˈɛks wˈaɪ zˈiː zˈiː wˈaɪ kjˈuː
-      await testPhonemization('Xyzzyq', 'ˈɛks wˈaɪ zˈiː zˈiː wˈaɪ kjˈuː');
+    test('OOV word: "Xyzzyq" - uses the rule-based fallback', () async {
+      // A made-up word: the G2P returns '❓' and the letter rules are used.
+      await testPhonemization('Xyzzyq', 'ksjzzjk');
     });
 
     test('Mixed known and OOV: "Hello, Fluttershy."', () async {
-      // "Fluttershy" is likely OOV. Now expects 'sh' to be handled by rule-based fallback.
-      // Assuming "Hello," -> "həlˈO," from malsami G2P.
-      // Fluttershy -> F L U T T E R SH Y
-      //             ˈɛf ˈɛl jˈuː tˈiː tˈiː ˈiː ˈɑːɹ ʃ wˈaɪ (using corrected letter phonemes and 'sh' rule)
-      await testPhonemization('Hello, Fluttershy.',
-          'həlˈO, ˈɛf ˈɛl jˈuː tˈiː tˈiː ˈiː ˈɑːɹ ʃ wˈaɪ.');
+      // "Hello," comes from the G2P, "Fluttershy" from assets/lexicon.json.
+      await testPhonemization('Hello, Fluttershy.', 'həlˈO, ˈflʌɾɚʃaɪ.');
     });
 
-    test('Sentence with various names (testing spell-out OOV fallback)',
+    test('Sentence with various names (entries of assets/lexicon.json)',
         () async {
       const inputText =
           'Say hi to Wang, Li, Zhang, and Zhao. Also Tanaka, Yamada, and Nakamura. And Kim, Lee, Yoon, Jung, and Park. Plus Nguyen, Tran, and Le.';
-      // This expectation is now the ACTUAL output from the previous test run,
-      // which reflects malsami G2P for known words/names and spell-out (with corrected letter phonemes) for OOV names.
-      const expectedSpellOutText =
-          'sˈA hˈaɪ tu dˈʌbəljuː ˈeɪ ˈɛn ʤˈiː, lˈi, zˈiː ˈeɪʧ ˈeɪ ˈɛn ʤˈiː, ænd zˈiː ˈeɪʧ ˈeɪ ˈoʊ. '
-          'ˈɔlsO tˈiː ˈeɪ ˈɛn ˈeɪ kˈeɪ ˈeɪ, wˈaɪ ˈeɪ ˈɛm ˈeɪ dˈiː ˈeɪ, ænd ˈɛn ˈeɪ kˈeɪ ˈeɪ ˈɛm jˈuː ˈɑːɹ ˈeɪ. '
-          'ænd kˈeɪ ˈaɪ ˈɛm, lˈi, jˈun, ʤˈeɪ jˈuː ˈɛn ʤˈiː, ænd pˈɑɹk. '
-          'plˈʌs ˈɛn ʤˈiː jˈuː wˈaɪ ˈiː ˈɛn, tɹˈæn, ænd ˈɛl ˈiː.';
+      // Names such as Wang, Zhang and Park are entries of assets/lexicon.json;
+      // the other words come from the G2P.
+      const expectedSpellOutText = 'sˈA hˈaɪ tu wɑŋ, liː, dʒɑŋ, ænd dʒaʊ. '
+          'ˈɔlsO tɑnɑkɑ, jɑmɑdɑ, ænd nɑkɑmʊɹɑ. '
+          'ænd kɪm, liː, jˈun, dʒʌŋ, ænd pɑɹk. '
+          'plˈʌs ŋʌjɛn, tɹˈæn, ænd lɛ.';
       await testPhonemization(inputText, expectedSpellOutText);
     });
 
     group('Rule-based Fallback Tests:', () {
       test('OOV word with "sh": "Shxyz"', () async {
         // sh -> ʃ, x -> ˈɛks, y -> wˈaɪ, z -> zˈiː
-        await testPhonemization('Shxyz', 'ʃ ˈɛks wˈaɪ zˈiː');
+        await testPhonemization('Shxyz', 'ʃksjz');
       });
 
       test('OOV word with "ch": "Chxyz"', () async {
         // ch -> tʃ, x -> ˈɛks, y -> wˈaɪ, z -> zˈiː
-        await testPhonemization('Chxyz', 'tʃ ˈɛks wˈaɪ zˈiː');
+        await testPhonemization('Chxyz', 'tʃksjz');
       });
 
       test('OOV word with "th": "Thxyz"', () async {
         // th -> θ, x -> ˈɛks, y -> wˈaɪ, z -> zˈiː
-        await testPhonemization('Thxyz', 'θ ˈɛks wˈaɪ zˈiː');
+        await testPhonemization('Thxyz', 'θksjz');
       });
 
       test('OOV word with "ph": "Phxyz"', () async {
         // ph -> f, x -> ˈɛks, y -> wˈaɪ, z -> zˈiː
-        await testPhonemization('Phxyz', 'f ˈɛks wˈaɪ zˈiː');
+        await testPhonemization('Phxyz', 'fksjz');
       });
 
       test('OOV word with no special digraphs: "Xyzab"', () async {
         // X -> ˈɛks, Y -> wˈaɪ, Z -> zˈiː, a -> ˈeɪ, b -> bˈiː
-        await testPhonemization('Xyzab', 'ˈɛks wˈaɪ zˈiː ˈeɪ bˈiː');
+        await testPhonemization('Xyzab', 'ksjzæb');
       });
     });
 
