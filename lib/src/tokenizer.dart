@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:malsami/malsami.dart';
 import 'config.dart';
+import 'letter_folding.dart';
+import 'number_text.dart';
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'dart:developer' as developer;
@@ -17,8 +19,10 @@ class _TextPart {
 List<_TextPart> _advancedSplit(String text) {
   final List<_TextPart> parts = [];
   // Regex to capture words, punctuation, or whitespace sequences.
-  //final RegExp r = RegExp(r"(\w+)|([^\w\s]+)|(\s+)");
-  final RegExp r = RegExp(r"(\w*'\w*|\w+)|([^\w\s]+)|(\s+)");
+  // A word is letters and digits with apostrophes inside (don't, o'clock) or
+  // after an s (boys'). An apostrophe at the start or elsewhere at the end is a
+  // quotation mark: 'What, doin' and a lone ' are not words.
+  final RegExp r = RegExp(r"(\w+(?:'\w+)*(?:(?<=s)')?)|([^\w\s]+)|(\s+)");
 
   for (final Match match in r.allMatches(text)) {
     if (match.group(1) != null) {
@@ -63,9 +67,11 @@ class Tokenizer {
     // example in tests); preloaded ones skip loading altogether.
     final dictionary = (config?.british ?? false) ? 'gb' : 'us';
     final String goldJson = config?.preloadedGold ??
-        await rootBundle.loadString('packages/malsami/assets/${dictionary}_gold.json');
+        await rootBundle
+            .loadString('packages/malsami/assets/${dictionary}_gold.json');
     final String silverJson = config?.preloadedSilver ??
-        await rootBundle.loadString('packages/malsami/assets/${dictionary}_silver.json');
+        await rootBundle
+            .loadString('packages/malsami/assets/${dictionary}_silver.json');
 
     await _g2p.lexicon.initializeWithData(goldJson, silverJson);
     final pronunciations = config?.pronunciations;
@@ -106,7 +112,8 @@ class Tokenizer {
     try {
       // Default to assets/lexicon.json if not specified in config
       final lexiconPath = config?.lexiconPath ?? 'assets/lexicon.json';
-      final jsonString = config?.preloadedLexicon ?? await rootBundle.loadString(lexiconPath);
+      final jsonString =
+          config?.preloadedLexicon ?? await rootBundle.loadString(lexiconPath);
       final Map<String, dynamic> lexiconMap =
           Map<String, dynamic>.from(jsonDecode(jsonString));
       // Ensure lexicon keys are lowercase for consistent lookup
@@ -193,9 +200,14 @@ class Tokenizer {
   Future<String> phonemize(String text, {String lang = 'en-us'}) async {
     await ensureInitialized();
 
+    // Accented letters, ligatures and Greek letters would cut a word in pieces
+    // (the tokenizer only knows A-Z, a-z, 0-9): é -> e, æ -> ae, θ -> th.
+    text = foldLetters(text);
     // Books use the typographic apostrophe (couldn’t, That’s): it is the same
     // letter as ' inside a word, not punctuation that ends the word.
     text = text.replaceAllMapped(_wordApostrophe, (_) => "'");
+    // 1,000 / 19th / 1839 / $5 / 6d as words.
+    text = normalizeNumbers(text);
 
     if (text.isEmpty) {
       return ''; // Return empty string if input is empty

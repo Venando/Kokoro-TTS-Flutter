@@ -4,6 +4,7 @@ import 'package:kokoro_tts_flutter/src/tokenizer.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  _words();
 
   test('curly apostrophes inside words are read like straight ones', () async {
     final tokenizer = Tokenizer();
@@ -35,5 +36,43 @@ void main() {
     expect(await plain.phonemize('Dorothy'), isNot('dˈɔɹəθi'));
     // A word of the dictionary keeps its pronunciation.
     expect(await withTable.phonemize('the'), await plain.phonemize('the'));
+  });
+}
+
+void _words() {
+  late Tokenizer tokenizer;
+  setUpAll(() async {
+    tokenizer = Tokenizer();
+    await tokenizer.ensureInitialized();
+  });
+
+  Future<void> same(String a, String b) async {
+    expect(await tokenizer.phonemize(a), await tokenizer.phonemize(b),
+        reason: '$a / $b');
+  }
+
+  test('a quotation mark is not part of a word', () async {
+    expect(await tokenizer.phonemize("'What"),
+        "'${await tokenizer.phonemize('What')}");
+    expect(await tokenizer.phonemize("it ' it"), contains("'"));
+    expect(await tokenizer.phonemize("doin'"),
+        "${await tokenizer.phonemize('doin')}'");
+    await same("the boys' hats", "the boys' hats");
+  });
+
+  test('accented and Greek letters do not cut a word in pieces', () async {
+    await same('Napoléon', 'Napoleon');
+    await same('café', 'cafe');
+    await same('Cæsar', 'Caesar');
+    await same('naïve façade', 'naive facade');
+    await same('νοῦς', 'nous');
+  });
+
+  test('numbers are read as words', () async {
+    await same('in 1839', 'in eighteen thirty nine');
+    await same('1,000 men', 'one thousand men');
+    await same('the 19th century', 'the nineteenth century');
+    await same(r'It cost $5.', 'It cost five dollars.');
+    await same('6d.', 'six pence.');
   });
 }
