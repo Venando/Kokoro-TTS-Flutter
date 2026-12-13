@@ -40,7 +40,7 @@ List<_TextPart> _advancedSplit(String text) {
 /// This class handles text normalization, phoneme conversion, and tokenization
 /// using the malsami library (Dart port of Malsami G2P engine).
 class Tokenizer {
-  final EnglishG2P _g2p = EnglishG2P();
+  final EnglishG2P _g2p;
   late final Map<String, int> _vocab;
   late final Map<String, String> _lexicon;
   bool _isInitialized = false;
@@ -51,21 +51,23 @@ class Tokenizer {
   /// Creates a tokenizer with optional configuration
   ///
   /// If [config] is provided, it can specify a custom lexicon path
-  Tokenizer({this.config});
+  Tokenizer({this.config})
+      : _g2p = EnglishG2P(british: config?.british ?? false);
 
   /// Initializes the tokenizer
   Future<void> _initialize() async {
     if (_isInitialized) return;
 
-    // HACK: The malsami package (v0.0.3) doesn't correctly load assets when used as a dependency in tests.
-    // We work around this by manually creating and populating our own Lexicon instance.
-    final lexicon = Lexicon(false); // false for American English
+    // The dictionaries are loaded here, with the package prefix, because
+    // malsami does not find its assets when it is used as a dependency (for
+    // example in tests); preloaded ones skip loading altogether.
+    final dictionary = (config?.british ?? false) ? 'gb' : 'us';
+    final String goldJson = config?.preloadedGold ??
+        await rootBundle.loadString('packages/malsami/assets/${dictionary}_gold.json');
+    final String silverJson = config?.preloadedSilver ??
+        await rootBundle.loadString('packages/malsami/assets/${dictionary}_silver.json');
 
-    // Manually load and populate the dictionaries
-    final String goldJson = config?.preloadedGold ?? await rootBundle.loadString('packages/malsami/assets/us_gold.json');
-    final String silverJson = config?.preloadedSilver ?? await rootBundle.loadString('packages/malsami/assets/us_silver.json');
-
-    _g2p.lexicon.initializeWithData(goldJson, silverJson);
+    await _g2p.lexicon.initializeWithData(goldJson, silverJson);
 
     await _loadVocabulary();
     await _loadLexicon();
