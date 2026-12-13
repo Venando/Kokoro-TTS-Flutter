@@ -11,6 +11,11 @@
 - Uses `flutter_onnxruntime` ^1.10.0 from pub.dev (inference runs off the UI
   thread on every platform) instead of a fork, and the malsami fork with
   misaki's -s/-ed/-ing handling.
+- `TokenizerConfig.pronunciations`: phonemes for words that are not in the
+  dictionaries (names, rare words); `Dorothy's`, `-ed` and `-ing` forms are built
+  from them.
+- Fix: a typographic apostrophe inside a word (`That’s`, `couldn’t`) split the
+  word and spelled out the letters ("that-ess"); it is read like `'` now.
 - Removed the unused `KokoroConfig.preloadedModel` and the error-swallowing
   session fallback.
 

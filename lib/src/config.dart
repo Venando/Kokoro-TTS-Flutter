@@ -1,4 +1,3 @@
-
 /// Maximum phoneme length allowed
 const int maxPhonemeLength = 510;
 
@@ -18,6 +17,11 @@ class TokenizerConfig {
 
   final String? preloadedLexicon;
 
+  /// Pronunciations (phonemes) of words that are not in the dictionaries, such
+  /// as names, by lower-case word. They count as known words: "Dorothy's" is
+  /// built from "dorothy". Dictionary entries are not replaced.
+  final Map<String, String>? pronunciations;
+
   /// Pronounce with British English (the dictionaries gb_gold / gb_silver of
   /// malsami, or the preloaded ones) instead of American English.
   final bool british;
@@ -28,6 +32,7 @@ class TokenizerConfig {
       this.preloadedGold,
       this.preloadedVocab,
       this.preloadedLexicon,
+      this.pronunciations,
       this.british = false});
 }
 
