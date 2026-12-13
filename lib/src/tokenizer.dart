@@ -68,6 +68,10 @@ class Tokenizer {
         await rootBundle.loadString('packages/malsami/assets/${dictionary}_silver.json');
 
     await _g2p.lexicon.initializeWithData(goldJson, silverJson);
+    final pronunciations = config?.pronunciations;
+    if (pronunciations != null) {
+      _g2p.lexicon.addPronunciations(pronunciations);
+    }
 
     await _loadVocabulary();
     await _loadLexicon();
@@ -131,6 +135,9 @@ class Tokenizer {
   }
 
   /// Normalizes input text
+  /// A typographic apostrophe between two letters.
+  static final RegExp _wordApostrophe = RegExp(r'(?<=\w)[’ʼ](?=\w)');
+
   static String normalizeText(String text) {
     return text.trim(); // Basic trim, can be expanded
   }
@@ -185,6 +192,10 @@ class Tokenizer {
   /// The final output string is a concatenation of these processed segments.
   Future<String> phonemize(String text, {String lang = 'en-us'}) async {
     await ensureInitialized();
+
+    // Books use the typographic apostrophe (couldn’t, That’s): it is the same
+    // letter as ' inside a word, not punctuation that ends the word.
+    text = text.replaceAllMapped(_wordApostrophe, (_) => "'");
 
     if (text.isEmpty) {
       return ''; // Return empty string if input is empty

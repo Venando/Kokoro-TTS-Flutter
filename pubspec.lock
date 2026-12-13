@@ -220,7 +220,7 @@ packages:
     description:
       path: "."
       ref: main
-      resolved-ref: d8ec28f6314df79437931273d52e2afb11d3a40b
+      resolved-ref: b763ca10aa2069fa1187c6d858ef4d0437e1022f
       url: "https://github.com/Venando/malsami.git"
     source: git
     version: "0.0.3"
