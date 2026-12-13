@@ -25,6 +25,10 @@
 - Numbers as words (`lib/src/number_text.dart`): years (`1839` is "eighteen thirty nine"),
   thousands separators (`1,000`), ordinals (`19th`), decades (`1850s`), decimals, currency (`$5.50`),
   percentages, shillings and pence (`2s`, `6d`), book sizes (`8vo`) and digits stuck to letters (`2H`).
+- Words the G2P cannot read are spelled letter by letter when they are chemical symbols or
+  formulas (`Fe`, `HCl`, `NaCl`) or short abbreviations without a vowel (`ftp`, `Ch`); the
+  letter rules are used for the rest.
+- `normalizeNumbers` leaves digit strings that are too long for a number alone.
 - Removed the unused `KokoroConfig.preloadedModel` and the error-swallowing
   session fallback.
 

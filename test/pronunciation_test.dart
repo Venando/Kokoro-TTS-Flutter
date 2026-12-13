@@ -68,6 +68,16 @@ void _words() {
     await same('νοῦς', 'nous');
   });
 
+  test('chemical symbols and vowel-less abbreviations are spelled', () async {
+    final letters = await tokenizer.phonemize('H C L');
+    expect(await tokenizer.phonemize('HCl'), letters);
+    expect(await tokenizer.phonemize('F e'), await tokenizer.phonemize('Fe'));
+    expect(
+        await tokenizer.phonemize('ftp'), await tokenizer.phonemize('F T P'));
+    // A short word with a vowel is still read by the letter rules.
+    expect(await tokenizer.phonemize('Xyzab'), 'ksjzæb');
+  });
+
   test('numbers are read as words', () async {
     await same('in 1839', 'in eighteen thirty nine');
     await same('1,000 men', 'one thousand men');

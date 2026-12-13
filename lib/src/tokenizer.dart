@@ -250,7 +250,9 @@ class Tokenizer {
               developer.log(
                   'G2P for "$wordToProcess" resulted in unusable phonemes ("$phonemesFromG2P"). Generating rule-based fallback.',
                   name: 'kokoro_tokenizer');
-              phonemesFromG2P = _attemptRuleBasedFallback(wordToProcess);
+              phonemesFromG2P = _isSpelledOut(wordToProcess)
+                  ? _spellOut(wordToProcess)
+                  : _attemptRuleBasedFallback(wordToProcess);
               if (phonemesFromG2P.isEmpty) {
                 developer.log(
                     'Rule-based fallback for "$wordToProcess" was empty, attempting spell-out fallback.',
@@ -524,6 +526,121 @@ class Tokenizer {
 
   /// Generates phonemes by spelling out the word letter by letter.
   /// This is now primarily for numbers if their direct phoneme isn't found or for explicit spell-out needs.
+  /// Short words that are read letter by letter: chemical symbols and formulas
+  /// (Fe, Cu, HCl, NaCl), abbreviations without a vowel (ftp, fr, Ch, Pl).
+  static final RegExp _lettersOnly = RegExp(r'^[A-Za-z]{1,4}$');
+  static final RegExp _vowel = RegExp(r'[aeiouyAEIOUY]');
+
+  /// Symbols of the chemical elements that have two letters.
+  static const Set<String> _elementSymbols = {
+    'He',
+    'Li',
+    'Be',
+    'Ne',
+    'Na',
+    'Mg',
+    'Al',
+    'Si',
+    'Cl',
+    'Ar',
+    'Ca',
+    'Sc',
+    'Ti',
+    'Cr',
+    'Mn',
+    'Fe',
+    'Co',
+    'Ni',
+    'Cu',
+    'Zn',
+    'Ga',
+    'Ge',
+    'As',
+    'Se',
+    'Br',
+    'Kr',
+    'Rb',
+    'Sr',
+    'Zr',
+    'Nb',
+    'Mo',
+    'Tc',
+    'Ru',
+    'Rh',
+    'Pd',
+    'Ag',
+    'Cd',
+    'In',
+    'Sn',
+    'Sb',
+    'Te',
+    'Xe',
+    'Cs',
+    'Ba',
+    'La',
+    'Ce',
+    'Pr',
+    'Nd',
+    'Pm',
+    'Sm',
+    'Eu',
+    'Gd',
+    'Tb',
+    'Dy',
+    'Ho',
+    'Er',
+    'Tm',
+    'Yb',
+    'Lu',
+    'Hf',
+    'Ta',
+    'Re',
+    'Os',
+    'Ir',
+    'Pt',
+    'Au',
+    'Hg',
+    'Tl',
+    'Pb',
+    'Bi',
+    'Po',
+    'At',
+    'Rn',
+    'Fr',
+    'Ra',
+    'Ac',
+    'Th',
+    'Pa',
+    'Np',
+    'Pu',
+    'Am',
+    'Cm',
+    'Bk',
+    'Cf',
+    'Es',
+    'Fm',
+    'Md',
+    'No',
+    'Lr',
+  };
+
+  bool _isSpelledOut(String word) {
+    if (!_lettersOnly.hasMatch(word)) return false;
+    final innerCapital = RegExp(r'[A-Z]').hasMatch(word.substring(1));
+    return innerCapital ||
+        _elementSymbols.contains(word) ||
+        !_vowel.hasMatch(word);
+  }
+
+  /// The names of the letters of [word], from the dictionary of the G2P.
+  String _spellOut(String word) {
+    final names = [
+      for (final letter in word.toUpperCase().split(''))
+        _g2p.lexicon.golds[letter] as String?,
+    ];
+    return names.contains(null) ? '' : names.join(' ');
+  }
+
   String _generateFallbackPhonemes(String word) {
     final lowerWord = word.toLowerCase();
     final List<String> phonemeList = [];
