@@ -68,4 +68,20 @@ void main() {
       expect(normalizeNumbers(text), text, reason: text);
     }
   });
+
+  test('digit strings too long for a number do not break the text', () {
+    final long = '1' * 40;
+    for (final text in [
+      long,
+      '${long}th',
+      '$long%',
+      '\$$long',
+      '$long.5',
+      '${long}H',
+      'id ${long.substring(0, 3)},${long.substring(0, 3)},${long.substring(0, 3)},${long.substring(0, 3)}x',
+    ]) {
+      expect(normalizeNumbers(text), isA<String>(), reason: text);
+    }
+    expect(normalizeNumbers('${long}th'), '${long}th');
+  });
 }

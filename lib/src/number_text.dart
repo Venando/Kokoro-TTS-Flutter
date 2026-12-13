@@ -141,16 +141,21 @@ final RegExp _decimal = RegExp(r'(?<![\d.,])(\d+)\.(\d+)(?!\d|\.\d)');
 final RegExp _year = RegExp(r'(?<![\d,.])(1[1-9]\d\d|20\d\d)(?!\d|,\d|\.\d)');
 final RegExp _digitsAndLetters = RegExp(r'\b(\d+)([A-Za-z]+)\b');
 
+/// A whole number from its digits; `null` if it is too long to be a number
+/// anybody says (an identifier, a long string of digits).
+int? _parse(String digits) => digits.length > 15 ? null : int.tryParse(digits);
+
 /// Rewrites the numbers of [text] as words: currency ($5, £2.50), percentages,
 /// shillings and pence (2s, 6d), book sizes (8vo), decades (the 1850s),
 /// ordinals (19th), numbers with thousands separators (1,000), decimals (3.5),
 /// years (1839) and digits stuck to letters (2H). Plain whole numbers are left
-/// for the speech engine.
+/// for the speech engine, and so is anything too long to be a number.
 String normalizeNumbers(String text) {
   if (!text.contains(RegExp(r'\d'))) return text;
 
   text = text.replaceAllMapped(_currency, (m) {
-    final amount = int.parse(m[2]!.replaceAll(',', ''));
+    final amount = _parse(m[2]!.replaceAll(',', ''));
+    if (amount == null) return m[0]!;
     final (whole, wholes, small, smalls) = switch (m[1]) {
       r'$' => ('dollar', 'dollars', 'cent', 'cents'),
       '£' => ('pound', 'pounds', 'penny', 'pence'),
@@ -167,37 +172,54 @@ String normalizeNumbers(String text) {
   });
   text = text.replaceAllMapped(_percent, (m) {
     final value = m[1]!;
-    return value.contains('.')
-        ? '${_decimalWords(value)} percent'
-        : '${cardinal(int.parse(value))} percent';
+    if (value.contains('.')) {
+      final words = _decimalWords(value);
+      return words == null ? m[0]! : '$words percent';
+    }
+    final n = _parse(value);
+    return n == null ? m[0]! : '${cardinal(n)} percent';
   });
-  text =
-      text.replaceAllMapped(_bookSize, (m) => _bookSizes[m[1]!.toLowerCase()]!);
+  text = text.replaceAllMapped(
+    _bookSize,
+    (m) => _bookSizes[m[1]!.toLowerCase()]!,
+  );
   text = text.replaceAllMapped(_money, (m) {
-    final n = int.parse(m[1]!);
+    final n = int.parse(m[1]!); // at most three digits
     return m[2] == 's'
         ? '${cardinal(n)} ${_amount(n, 'shilling', 'shillings')}'
         : '${cardinal(n)} ${_amount(n, 'penny', 'pence')}';
   });
   text = text.replaceAllMapped(
-      _decade, (m) => _plural(yearWords(int.parse(m[1]!))));
-  text =
-      text.replaceAllMapped(_ordinalNumber, (m) => ordinal(int.parse(m[1]!)));
-  text = text.replaceAllMapped(
-    _thousands,
-    (m) => cardinal(int.parse(m[0]!.replaceAll(',', ''))),
+    _decade,
+    (m) => _plural(yearWords(int.parse(m[1]!))), // four digits
   );
-  text =
-      text.replaceAllMapped(_decimal, (m) => _decimalWords('${m[1]}.${m[2]}'));
-  text = text.replaceAllMapped(_year, (m) => yearWords(int.parse(m[1]!)));
+  text = text.replaceAllMapped(_ordinalNumber, (m) {
+    final n = _parse(m[1]!);
+    return n == null ? m[0]! : ordinal(n);
+  });
+  text = text.replaceAllMapped(_thousands, (m) {
+    final n = _parse(m[0]!.replaceAll(',', ''));
+    return n == null ? m[0]! : cardinal(n);
+  });
   text = text.replaceAllMapped(
-    _digitsAndLetters,
-    (m) => '${cardinal(int.parse(m[1]!))} ${m[2]}',
+    _decimal,
+    (m) => _decimalWords('${m[1]}.${m[2]}') ?? m[0]!,
   );
+  text = text.replaceAllMapped(
+    _year,
+    (m) => yearWords(int.parse(m[1]!)), // four digits
+  );
+  text = text.replaceAllMapped(_digitsAndLetters, (m) {
+    final n = _parse(m[1]!);
+    return n == null ? m[0]! : '${cardinal(n)} ${m[2]}';
+  });
   return text;
 }
 
-String _decimalWords(String value) {
+String? _decimalWords(String value) {
   final parts = value.split('.');
-  return '${cardinal(int.parse(parts[0]))} point ${_digitsSpoken(parts[1])}';
+  final whole = _parse(parts[0]);
+  return whole == null
+      ? null
+      : '${cardinal(whole)} point ${_digitsSpoken(parts[1])}';
 }
