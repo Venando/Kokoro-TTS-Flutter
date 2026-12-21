@@ -32,5 +32,9 @@ dev_dependencies:
     sdk: flutter
 
 flutter:
+  # Only what the package's own tests read. The pronunciation dictionaries
+  # come from malsami (packages/malsami/assets) and the model and voices from
+  # the app, so nothing else is bundled into every app that uses the package.
   assets:
-    - assets/
+    - assets/lexicon.json
+    - assets/tokenizer_vocab.json
